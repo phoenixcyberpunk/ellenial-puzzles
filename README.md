@@ -28,7 +28,7 @@ Mock-ups: https://claude.ai/artifact/REs8JZfYC8HFDfuyvdvoPV (approved 28 Nov 202
 
 ## How the app works (build 2)
 
-Plain HTML, CSS and JavaScript, no build step, no frameworks, no server code. Hosted as static files.
+Plain HTML, CSS and JavaScript, no build step, no frameworks, no server code. Hosted on Vercel (team The Ellenial Project, project `ellenial-puzzles`, deploys on every push to main) at **https://puzzles.ellenial.app**. One tiny server function: the daily visit +1.
 
 - **Screens**: Puzzles home (one card per game: Sudoku, Chess puzzles marked *Coming later*, two dashed "Room for another puzzle" rows) → Sudoku home (Continue, four levels, play a friend's code) → Play → Solved.
 - **Play (2.1)**: grid 4 px from the screen's edges and sized to the phone; given numbers in Fraunces, yours in Indigo; notes sit in fixed spots (1 top-left … 9 bottom-right); a placed number clears that note from its row, column and box; tapping the same number again takes it out; Undo, Notes, Check, Erase; the pad shows how many of each number are left. Check underlines squares that don't fit with dots, never red, and counts how often you looked (shown on the Solved screen, not as a penalty). The timer is hidden until you tap the clock; it only counts while the puzzle is on screen. Times are only kept as "timed" if the clock was shown.
@@ -38,7 +38,7 @@ Plain HTML, CSS and JavaScript, no build step, no frameworks, no server code. Ho
 - **One store for every puzzle game** (localStorage key `ellenial-puzzles`): `{ v: 1, lang, games: { sudoku: { current, solved: [] } } }`. Chess gets its own section beside `sudoku`; history, QR/file moving and the sync key will cover the whole store. `solved` entries: `{ code, level, at, ms, timed, checks }`.
 - **Offline**: `sw.js` caches every file on the first visit. Bump `VERSION` in `sw.js` whenever any file changes.
 - **Shared Ellenial pieces**, copied unchanged from Party games: `ellenial-theme.js` (Auto/Light/Dark), `ellenial-help.js` + `.css` (the "?" sheet), fonts (Fraunces, DM Sans, served from this site), the shared footer. English and Swedish in `copy.js`.
-- **No visit counter yet** (the other apps have one): it needs a small Supabase function; add it if wanted.
+- **Visit counter** (28 Nov 2026), the same as the other apps: on puzzles.ellenial.app only, once per browser per day, `api/visit.js` adds 1 to today's number through `public.puzzles_count_visit()` in the shared Ellenial Supabase project (schema `ellenial_puzzles`, `supabase/migrations/`). Nothing about the visitor is sent or kept. The Watchtower shows it: `ops.dashboard()` lists `puzzles`.
 - **Icons are placeholders** (a plain grid on the Bingo-like lilac tile) until Ellen's drawing.
 - **Security headers** in `vercel.json`: nothing may be loaded from or sent to another site.
 

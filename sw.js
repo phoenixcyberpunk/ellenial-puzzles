@@ -1,6 +1,6 @@
 /* Offline support: after the first visit everything runs from this cache.
    Bump VERSION whenever any file changes, so phones pick up the new one. */
-var VERSION = 'puzzles-v1';
+var VERSION = 'puzzles-v2';
 var FILES = [
   './',
   'index.html',

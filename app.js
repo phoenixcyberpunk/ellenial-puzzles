@@ -96,6 +96,7 @@
     return '<div class="foot-wrap"><footer class="ell-foot"><div class="ell-shared">' +
       '<p><a href="https://ellenial.app/drawings">' + esc(t('footerDrawn')) + '</a>' + esc(t('footerRest')) + '</p>' +
       '<p>' + esc(t('footPromise')) + '</p>' +
+      '<p>' + esc(t('footCounter')) + '</p>' +
       '<p><a href="https://ellenial.app">' + esc(t('footTool')) + '</a> · <a href="https://github.com/phoenixcyberpunk/ellenial-puzzles">' + esc(t('footSource')) + '</a> · <a href="https://ellenial.app/thanks">' + esc(t('footThanks')) + '</a> · <a href="' + esc(t('footFeedbackUrl')) + '">' + esc(t('footFeedback')) + '</a></p>' +
       '</div>' + (window.EllenialTheme ? '<p class="prefs"><span class="prefs-label">' + esc(t('theme')) + ':</span><span data-theme-slot></span></p>' : '') + '</footer></div>';
   }
@@ -396,4 +397,17 @@
   window.addEventListener('hashchange', fromHash);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  // Visit counter for Ellen's Watchtower: one count per browser per day, nothing else.
+  // The date is remembered in this browser only (outside the puzzle store); the server just adds 1 to today's number.
+  (function countVisit() {
+    try {
+      if (location.hostname !== 'puzzles.ellenial.app') return;
+      var day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date());
+      if (localStorage.getItem('ellenial-puzzles:counted') === day) return;
+      localStorage.setItem('ellenial-puzzles:counted', day);
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/visit');
+      else fetch('/api/visit', { method: 'POST', keepalive: true }).catch(function () {});
+    } catch (e) { /* private mode or storage off: skip counting rather than count every load */ }
+  })();
 })();

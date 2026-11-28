@@ -37,10 +37,10 @@ window.PUZZLE_COPY = {
         { title: 'Pick a level or a code', text: 'Every puzzle has a code. Give a friend the code and they get the exact same puzzle.' },
         { title: 'Play at your own pace', text: 'Tap a square, then a number. Notes put small numbers in. Check shows what doesn\'t fit, with no penalty.' }
       ],
-      note: 'Everything stays on this phone and works offline. No account, no counter, nothing sent.'
+      note: 'Everything stays on this phone and works offline. No account. In this app: a simple visit counter.'
     },
     footerDrawn: 'Drawn', footerRest: ' and designed by me, coded with the help of AI.',
-    footPromise: 'Free · no ads · no trackers', footTool: 'An Ellenial tool', footSource: 'Source', footThanks: 'Thanks', footFeedback: 'Feedback',
+    footPromise: 'Free · no ads · no trackers', footCounter: 'In this app: a simple visit counter', footTool: 'An Ellenial tool', footSource: 'Source', footThanks: 'Thanks', footFeedback: 'Feedback',
     footFeedbackUrl: 'https://ellenial.app/feedback?app=puzzles', theme: 'Theme', themeLabels: { auto: 'Auto', light: 'Light', dark: 'Dark' }
   },
   sv: {
@@ -80,10 +80,10 @@ window.PUZZLE_COPY = {
         { title: 'Välj nivå eller kod', text: 'Varje pussel har en kod. Ge en vän koden så får de exakt samma pussel.' },
         { title: 'Spela i din takt', text: 'Tryck på en ruta, sedan en siffra. Anteckna skriver små siffror. Kolla visar vad som inte stämmer, utan straff.' }
       ],
-      note: 'Allt stannar på telefonen och funkar offline. Inget konto, ingen räknare, inget skickas.'
+      note: 'Allt stannar på telefonen och funkar offline. Inget konto. I den här appen: en enkel besöksräknare.'
     },
     footerDrawn: 'Ritat', footerRest: ' och designat av mig, kodat med hjälp av AI.',
-    footPromise: 'Gratis · inga annonser · inga trackers', footTool: 'Ett Ellenial-verktyg', footSource: 'GitHub', footThanks: 'Tack', footFeedback: 'Feedback',
+    footPromise: 'Gratis · inga annonser · inga trackers', footCounter: 'I den här appen: en enkel besöksräknare', footTool: 'Ett Ellenial-verktyg', footSource: 'GitHub', footThanks: 'Tack', footFeedback: 'Feedback',
     footFeedbackUrl: 'https://ellenial.app/sv/feedback?app=puzzles', theme: 'Tema', themeLabels: { auto: 'Auto', light: 'Ljust', dark: 'Mörkt' }
   }
 };

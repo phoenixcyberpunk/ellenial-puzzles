@@ -4,15 +4,15 @@ Free puzzle games: **Sudoku** first, **chess puzzles** next, with room for more.
 
 Part of Ellenial: free tools made by people, for people.
 
-Status: **build 1 of the Sudoku MVP** (28 Nov 2026), the puzzle brain only. No screens yet.
+Status: **build 2 of the Sudoku MVP** (28 Nov 2026): the Puzzles home and a playable, offline Sudoku. History screens and moving to a new phone come in build 3.
 
 ## The plan
 
 | Build | What | Status |
 | --- | --- | --- |
 | 1 | Sudoku brain: makes, solves and grades puzzles; codes; hints | Done 28 Nov 2026 |
-| 2 | Puzzles home + Sudoku game (Play 2.1), installable, offline, light/dark, English and Swedish | Next |
-| 3 | One shared history for all puzzle games, stats, move to a new phone by QR code or file | After build 2 |
+| 2 | Puzzles home + Sudoku game (Play 2.1), installable, offline, light/dark, English and Swedish | Done 28 Nov 2026 |
+| 3 | History screen for all puzzle games, stats, move to a new phone by QR code or file | Next |
 | Later | Chess puzzles (Lichess's CC0 set, Ellen's drawn pieces); friendly race; optional sync key; Sudoku co-op (undecided) | |
 
 Mock-ups: https://claude.ai/artifact/REs8JZfYC8HFDfuyvdvoPV (approved 28 Nov 2026: Puzzles home is new and waits for a look).
@@ -25,6 +25,22 @@ Mock-ups: https://claude.ai/artifact/REs8JZfYC8HFDfuyvdvoPV (approved 28 Nov 202
 - Sudoku priority 1 is solo play with history; co-op, race and sync are bonuses.
 - Play screen 2.1: grid nearly edge to edge and sized to the phone, 24 px digits, notes in fixed spots, thicker box lines.
 - Human first: no mistake counter, no red for wrong numbers (Check shows a dotted underline), timer hidden by default, no streaks.
+
+## How the app works (build 2)
+
+Plain HTML, CSS and JavaScript, no build step, no frameworks, no server code. Hosted as static files.
+
+- **Screens**: Puzzles home (one card per game: Sudoku, Chess puzzles marked *Coming later*, two dashed "Room for another puzzle" rows) → Sudoku home (Continue, four levels, play a friend's code) → Play → Solved.
+- **Play (2.1)**: grid 4 px from the screen's edges and sized to the phone; given numbers in Fraunces, yours in Indigo; notes sit in fixed spots (1 top-left … 9 bottom-right); a placed number clears that note from its row, column and box; tapping the same number again takes it out; Undo, Notes, Check, Erase; the pad shows how many of each number are left. Check underlines squares that don't fit with dots, never red, and counts how often you looked (shown on the Solved screen, not as a penalty). The timer is hidden until you tap the clock; it only counts while the puzzle is on screen. Times are only kept as "timed" if the clock was shown.
+- **Keyboard** on a computer: 1–9, 0/Backspace/Delete erase, arrows move, N notes, U undo.
+- **Making puzzles** runs in a Web Worker (`sudoku/worker.js`), so the screen never freezes.
+- **Sharing**: "Send this puzzle to a friend" uses the phone's share sheet (or copies) with a link like `https://…/#sudoku=MED-4F7K`. Opening it starts that puzzle; if you already have one going, the code waits in the code box instead.
+- **One store for every puzzle game** (localStorage key `ellenial-puzzles`): `{ v: 1, lang, games: { sudoku: { current, solved: [] } } }`. Chess gets its own section beside `sudoku`; history, QR/file moving and the sync key will cover the whole store. `solved` entries: `{ code, level, at, ms, timed, checks }`.
+- **Offline**: `sw.js` caches every file on the first visit. Bump `VERSION` in `sw.js` whenever any file changes.
+- **Shared Ellenial pieces**, copied unchanged from Party games: `ellenial-theme.js` (Auto/Light/Dark), `ellenial-help.js` + `.css` (the "?" sheet), fonts (Fraunces, DM Sans, served from this site), the shared footer. English and Swedish in `copy.js`.
+- **No visit counter yet** (the other apps have one): it needs a small Supabase function; add it if wanted.
+- **Icons are placeholders** (a plain grid on the Bingo-like lilac tile) until Ellen's drawing.
+- **Security headers** in `vercel.json`: nothing may be loaded from or sent to another site.
 
 ## How the Sudoku brain works (`sudoku/brain.js`)
 
@@ -56,6 +72,8 @@ Codes get shared, so a code must make the same puzzle forever. `tests/sudoku.tes
 ```
 node tests/sudoku.test.js
 ```
+
+Build 2 was also played through in a headless phone-sized browser (390×844, light and dark, English and Swedish): new puzzle, notes, a wrong number with Check, timer, reload and Continue, solving to the Solved screen, a bad code and a friend's code, the help sheet. No console errors.
 
 Checks the locked codes, then 160 puzzles (40 per level): exactly one solution, level matches, and the human-style solver never places a wrong number or removes a true one on the way to the solution. Also code parsing, a well-known puzzle, clashing givens and the wrong-number hint. Last run 28 Nov 2026: all passed in 3.4 s.
 

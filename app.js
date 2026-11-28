@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var COPY = window.PUZZLE_COPY, Brain = window.SudokuBrain;
+  var COPY = window.PUZZLE_COPY, Brain = window.SudokuBrain, Move = window.PuzzleTransfer;
   var app = document.getElementById('app');
 
   // ---------- Store: one "you" for all puzzle games ----------
@@ -57,7 +57,12 @@
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     look: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-    erase: '<path d="M20 5H9l-6 7 6 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/><path d="m12 9 6 6M18 9l-6 6"/>'
+    erase: '<path d="M20 5H9l-6 7 6 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/><path d="m12 9 6 6M18 9l-6 6"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+    phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+    down: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    up: '<path d="M12 15V3M7 8l5-5 5 5M5 21h14"/>',
+    next: '<path d="m9 18 6-6-6-6"/>'
   };
 
   // ---------- Making puzzles off the main thread, so a slow phone never freezes ----------
@@ -74,7 +79,8 @@
 
   // ---------- Navigation (the phone's back gesture works too) ----------
   var view = 'hub', toastTimer = null, codeDraft = '', codeError = false;
-  var PARENT = { sudoku: 'hub', play: 'sudoku', solved: 'sudoku', making: 'sudoku' };
+  var PARENT = { sudoku: 'hub', play: 'sudoku', solved: 'sudoku', making: 'sudoku', history: 'hub', transfer: 'history', 'import': 'history' };
+  var pendingImport = null, showAllHistory = false;
   function go(v, replace) {
     view = v;
     try { history[replace ? 'replaceState' : 'pushState']({ v: v }, '', location.pathname + location.search); } catch (e) {}
@@ -123,7 +129,13 @@
       '<span class="game-text"><span class="game-name">' + esc(t('chessName')) + '</span><span class="game-desc">' + esc(t('chessDesc')) + '</span><span class="game-meta">' + esc(t('chessMeta')) + '</span><span class="pill">' + esc(t('chessSoon')) + '</span></span></div>' +
       '<div class="room"><span aria-hidden="true"></span><span>' + esc(t('roomForMore')) + '</span></div>' +
       '<div class="room"><span aria-hidden="true"></span><span>' + esc(t('roomForMore')) + '</span></div>' +
-      '</div><p class="note-line">' + ico(I.tick, 'ico-acc') + esc(t('historyHere')) + '</p>' + foot();
+      '</div>' + historyCard() + foot();
+  }
+
+  function historyCard() {
+    var n = SU().solved.length;
+    return '<button type="button" class="link-card" data-act="history">' + ico(I.history, 'ico-acc') +
+      '<span class="link-text"><b>' + esc(t('historyLink')) + '</b><span>' + esc(n ? t('historyMeta', { n: n }) : t('historyMetaNone')) + '</span></span>' + ico(I.next, 'ico-acc') + '</button>';
   }
 
   function filledCount(c) { var n = 0; for (var i = 0; i < 81; i++) if (c.puzzle[i] !== '0' || c.entries[i] !== '0') n++; return n; }
@@ -146,7 +158,8 @@
       '<div class="code-row"><input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="' + esc(t('codePlaceholder')) + '" value="' + esc(codeDraft) + '"' + (codeError ? ' aria-invalid="true" aria-describedby="code-err"' : '') + '>' +
       '<button type="submit" class="btn btn-secondary">' + esc(t('playIt')) + '</button></div>' +
       (codeError ? '<p class="error" id="code-err" role="alert">' + esc(t('codeBad')) + '</p>' : '<p class="meta" style="margin:0">' + esc(t('codeHelp')) + '</p>') + '</form>' +
-      '<p class="note-line spacer-auto">' + ico(I.tick, 'ico-acc') + esc(t('offline')) + '</p>';
+      '<div class="spacer-auto">' + historyCard() + '</div>' +
+      '<p class="note-line">' + ico(I.tick, 'ico-acc') + esc(t('offline')) + '</p>';
     return h;
   }
 
@@ -162,10 +175,73 @@
       '<h1>' + esc(t('solvedTitle')) + '</h1><p>' + esc(t('solvedLine', { level: t('levels.' + r.level), code: r.code })) + '<br>' +
       esc(r.timed ? t('took', { t: duration(r.ms) }) : t('untimed')) + '</p></div>' +
       '<section class="panel stats"><div><b>' + list.length + '</b><span>' + esc(t('statAll')) + '</span></div><div><b>' + atLevel + '</b><span>' + esc(t('levels.' + r.level)) + '</span></div><div><b>' + r.checks + '</b><span>' + esc(t('statChecks')) + '</span></div></section>' +
-      '<p class="note-line" style="justify-content:center">' + ico(I.tick, 'ico-acc') + esc(t('savedToHistory')) + '</p>' +
+      '<p class="note-line" style="justify-content:center">' + ico(I.tick, 'ico-acc') + esc(t('savedToHistory')) + ' <button type="button" class="text-btn" data-act="history">' + esc(t('seeHistory')) + '</button></p>' +
       '<div class="actions"><button type="button" class="btn btn-primary" data-act="back">' + esc(t('another')) + '</button>' +
       '<button type="button" class="btn btn-secondary" data-act="share">' + esc(t('share')) + '</button>' +
       '<p class="meta" style="text-align:center">' + esc(t('shareHelp')) + '</p></div></div>';
+  }
+
+  // ---------- History: every puzzle game in one place, stored on this phone ----------
+  function dayLabel(iso) { return new Date(iso).toLocaleDateString(lang === 'sv' ? 'sv-SE' : 'en-GB', { day: 'numeric', month: 'short', year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
+  function bar(titleKey, extra) {
+    return '<div class="bar"><button type="button" class="icon-btn" data-act="back" aria-label="' + esc(t('back')) + '">' + ico(I.back) + '</button>' +
+      '<div class="bar-titles"><span class="ellenial-eyebrow">' + esc(t('eyebrowPuzzles')) + '</span><h1>' + esc(t(titleKey)) + '</h1></div>' + (extra || '') + '</div>';
+  }
+  function viewHistory() {
+    var list = SU().solved.slice().sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+    var h = bar('history', '<button type="button" class="chip-btn push-right" data-act="transfer">' + ico(I.phone) + esc(t('newPhone')) + '</button>');
+    if (!list.length) return h + '<section class="panel"><p style="margin:0">' + esc(t('historyEmpty')) + '</p></section>' +
+      '<section class="section"><h2>' + esc(t('chessName')) + '</h2><p class="meta" style="margin:0">' + esc(t('chessHistory')) + '</p></section>';
+    var by = {}, maxN = 1;
+    Brain.LEVELS.forEach(function (l) { by[l] = 0; });
+    list.forEach(function (e) { by[e.level] = (by[e.level] || 0) + 1; });
+    Brain.LEVELS.forEach(function (l) { maxN = Math.max(maxN, by[l]); });
+    h += '<section class="panel"><div class="big-count"><b>' + list.length + '</b><span>' + esc(t('totalSolved')) + ' · ' + esc(t('since', { d: dayLabel(list[list.length - 1].at) })) + '</span></div></section>' +
+      '<section class="section"><h2>' + esc(t('sudokuName')) + '</h2><div class="panel levels-chart">';
+    Brain.LEVELS.forEach(function (l) {
+      h += '<div class="lvl-row"><span>' + esc(t('levels.' + l)) + '</span><span class="lvl-bar"><span style="width:' + Math.round(by[l] / maxN * 100) + '%"></span></span><b>' + by[l] + '</b></div>';
+    });
+    h += '</div><h2 class="sub-h">' + esc(t('recent')) + '</h2><ul class="hist">';
+    (showAllHistory ? list : list.slice(0, 12)).forEach(function (e) {
+      h += '<li><span class="hist-text"><span class="hist-top"><b>' + esc(t('levels.' + e.level)) + '</b><span class="code-chip">' + esc(e.code) + '</span></span>' +
+        '<span class="meta">' + esc(dayLabel(e.at)) + ' · ' + esc(e.timed ? duration(e.ms) : t('untimedShort')) + '</span></span>' +
+        '<button type="button" class="text-btn" data-act="again" data-arg="' + esc(e.code) + '">' + esc(t('playAgain')) + '</button></li>';
+    });
+    h += '</ul>' + (!showAllHistory && list.length > 12 ? '<button type="button" class="btn btn-secondary" data-act="all">' + esc(t('showAll', { n: list.length })) + '</button>' : '') +
+      '<p class="meta" style="margin:0;text-align:center">' + esc(t('timesNote')) + '</p></section>' +
+      '<section class="section"><h2>' + esc(t('chessName')) + '</h2><p class="meta" style="margin:0">' + esc(t('chessHistory')) + '</p></section>';
+    return h;
+  }
+
+  // ---------- Moving to a new phone: QR link or file, merge-only ----------
+  function qrSvg(text) {
+    if (!window.qrcode) return '';
+    var q = window.qrcode(0, 'L'); q.addData(text); q.make();
+    var n = q.getModuleCount(), d = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
+    // Always dark on light, in both themes: scanners need it.
+    return '<svg class="qr" viewBox="0 0 ' + (n + 8) + ' ' + (n + 8) + '" role="img" aria-label="' + esc(t('qrLabel')) + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#FFFBF5"/><path fill="#1F1A2E" d="' + d + '"/></svg>';
+  }
+  function viewTransfer() {
+    var n = SU().solved.length, text = Move.encode(D), h = bar('moveTitle') + '<p class="meta" style="margin:0;font-size:15px">' + esc(t('moveLead')) + '</p>';
+    if (!n) h += '<section class="panel"><p style="margin:0">' + esc(t('nothingToMove')) + '</p></section>';
+    else if (text.length <= Move.QR_MAX) {
+      h += '<section class="panel qr-panel">' + qrSvg(location.origin + location.pathname + '#import=' + text) +
+        '<b>' + esc(t('qrCount', { n: n })) + '</b><span class="meta">' + esc(t('qrHow')) + '</span><span class="meta">' + esc(t('qrIphone')) + '</span></section>';
+    } else h += '<section class="panel"><p style="margin:0">' + esc(t('qrTooBig')) + '</p></section>';
+    h += '<section class="section">' + (n || SU().current ? '<button type="button" class="btn btn-secondary" data-act="save-file">' + ico(I.down) + esc(t('saveFile')) + '</button>' : '') +
+      '<label class="btn btn-secondary file-btn">' + ico(I.up) + esc(t('openFile')) + '<input type="file" accept=".json,application/json" data-file hidden></label>' +
+      '<p class="meta" style="margin:0">' + esc(t('fileHow')) + '</p></section>' +
+      '<p class="note-line spacer-auto">' + ico(I.tick, 'ico-acc') + esc(t('syncLater')) + '</p>';
+    return h;
+  }
+  function viewImport() {
+    var p = pendingImport; if (!p) return viewHistory();
+    var cur = p.current && !SU().current;
+    return '<div class="solved"><div class="solved-top"><div class="tick">' + ico(I.phone) + '</div><h1 style="font-size:30px">' + esc(t('importTitle')) + '</h1>' +
+      '<p>' + esc(t('importLead', { n: p.sudoku.length })) + (cur ? ' ' + esc(t('importLeadCur')) : '') + '</p></div>' +
+      '<div class="actions"><button type="button" class="btn btn-primary" data-act="import-yes">' + esc(t('importYes')) + '</button>' +
+      '<button type="button" class="btn btn-secondary" data-act="import-no">' + esc(t('importNo')) + '</button></div></div>';
   }
 
   // ---------- Play: built once, then updated in place (keeps focus, no flicker) ----------
@@ -190,11 +266,10 @@
     h += '</div></div><p class="msg" aria-live="polite" data-msg></p>' +
       '<button type="button" class="btn btn-primary" data-act="to-solved" data-solved hidden>' + esc(t('solvedBanner')) + '</button>' +
       '<div class="tools"><button type="button" class="tool" data-act="undo">' + ico(I.undo) + esc(t('undo')) + '</button>' +
-      '<button type="button" class="tool" data-act="notes" aria-pressed="false">' + ico(I.pen) + '<span data-notes-word></span></button>' +
+      '<button type="button" class="tool" data-act="notes" aria-pressed="false">' + ico(I.pen, 'when-off') + ico(I.tick, 'when-on') + '<span data-notes-word></span></button>' +
       '<button type="button" class="tool" data-act="check" aria-pressed="false">' + ico(I.look) + esc(t('check')) + '</button></div><div class="pad">';
     for (var d = 1; d <= 9; d++) h += '<button type="button" class="num" data-act="num" data-arg="' + d + '"><b>' + d + '</b><small></small></button>';
-    h += '<button type="button" class="num erase" data-act="erase" aria-label="' + esc(t('eraseLabel')) + '">' + ico(I.erase) + esc(t('erase')) + '</button></div>' +
-      '<p class="meta" style="text-align:center;margin:0">' + esc(t('savedNote')) + '</p>';
+    h += '<button type="button" class="num erase" data-act="erase" aria-label="' + esc(t('eraseLabel')) + '">' + ico(I.erase) + esc(t('erase')) + '</button></div>';
     return h;
   }
 
@@ -233,7 +308,7 @@
     app.querySelector('[data-solved]').hidden = !solved;
     var nb = app.querySelector('[data-act="notes"]');
     nb.setAttribute('aria-pressed', String(P.notesMode));
-    app.querySelector('[data-notes-word]').textContent = t(P.notesMode ? 'notesOn' : 'notesOff');
+    app.querySelector('[data-notes-word]').textContent = t('notesWord'); // on = filled + a tick instead of the pen, never colour alone
     app.querySelector('[data-act="check"]').setAttribute('aria-pressed', String(P.checked));
     paintClock();
     if (solved) finish();
@@ -318,10 +393,11 @@
   // ---------- Render and events ----------
   function render() {
     document.documentElement.lang = lang;
-    document.title = (view === 'hub' ? t('appName') : t('sudokuName') + ' · ' + t('appName')) + ' · Ellenial';
+    document.title = (view === 'hub' ? t('appName') : (view === 'history' || view === 'transfer' || view === 'import' ? t('history') : t('sudokuName')) + ' · ' + t('appName')) + ' · Ellenial';
     app.className = view === 'play' ? 'play' : '';
     if (view !== 'play') pauseClock();
-    var html = view === 'sudoku' ? viewSudoku() : view === 'play' && cur() ? viewPlay() : view === 'making' ? viewMaking() : view === 'solved' ? viewSolved() : (view = 'hub', viewHub());
+    var html = view === 'sudoku' ? viewSudoku() : view === 'play' && cur() ? viewPlay() : view === 'making' ? viewMaking() : view === 'solved' ? viewSolved() :
+      view === 'history' ? viewHistory() : view === 'transfer' ? viewTransfer() : view === 'import' ? viewImport() : (view = 'hub', viewHub());
     app.innerHTML = html;
     fillTheme();
     if (view === 'play') { updatePlay(); startClock(); }
@@ -339,6 +415,30 @@
     notes: function () { P.notesMode = !P.notesMode; updatePlay(); },
     check: function () { P.checked = !P.checked; if (P.checked) { cur().checks++; save(); } updatePlay(); },
     timer: function () { var c = cur(); c.timerShown = !c.timerShown; if (c.timerShown) c.timed = true; save(); paintClock(); },
+    history: function () { showAllHistory = false; go('history'); },
+    transfer: function () { go('transfer'); },
+    all: function () { showAllHistory = true; render(); },
+    again: function (code) {
+      if (cur() && cur().code !== code) { codeDraft = code; codeError = false; go('sudoku'); var f = app.querySelector('#code'); if (f) f.focus(); return; }
+      if (cur()) { openPlay(); return; }
+      begin(code);
+    },
+    'save-file': function () {
+      var name = 'puzzles-history-' + new Date().toISOString().slice(0, 10) + '.json';
+      var blob = new Blob([Move.toFile(D)], { type: 'application/json' });
+      try {
+        var file = new File([blob], name, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+      } catch (e) { /* fall back to a download */ }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    },
+    'import-yes': function () {
+      var added = Move.merge(D, pendingImport); pendingImport = null; save();
+      toast(added ? t('imported', { n: added }) : t('importedNone'));
+      showAllHistory = false; go('history', true);
+    },
+    'import-no': function () { pendingImport = null; go('hub', true); },
     'to-solved': function () { if (view === 'play' && !cur()) go('solved', true); },
     share: function () {
       var r = lastResult; if (!r) return;
@@ -364,6 +464,16 @@
     begin(p.code);
   });
   app.addEventListener('input', function (e) { if (e.target.id === 'code') codeDraft = e.target.value; });
+  app.addEventListener('change', function (e) {
+    if (!e.target.hasAttribute('data-file') || !e.target.files[0]) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = Move.fromFile(String(reader.result));
+      if (!data || (!data.sudoku.length && !data.current)) { toast(t('fileBad')); return; }
+      pendingImport = data; go('import');
+    };
+    reader.readAsText(e.target.files[0]);
+  });
 
   // Keyboard on a computer: 1–9 put a number, 0/Backspace/Delete erase, arrows move, N for notes, U undo.
   document.addEventListener('keydown', function (e) {
@@ -384,6 +494,13 @@
 
   // A shared link (…/#sudoku=MED-4F7K): open that puzzle, or put the code in the box if one is going.
   function fromHash() {
+    var mi = /import=([^&]+)/.exec(location.hash);
+    if (mi) {
+      try { history.replaceState({ v: 'hub' }, '', location.pathname + location.search); } catch (e) {}
+      var data = Move.decode(decodeURIComponent(mi[1]));
+      if (!data || !data.sudoku.length) { render(); toast(t('linkBad')); return true; }
+      pendingImport = data; go('import'); return true;
+    }
     var m = /sudoku=([^&]+)/.exec(location.hash), p = m && Brain.parseCode(decodeURIComponent(m[1]));
     if (!p) return false;
     try { history.replaceState({ v: 'hub' }, '', location.pathname + location.search); } catch (e) {}

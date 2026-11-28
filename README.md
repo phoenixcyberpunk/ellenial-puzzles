@@ -4,7 +4,7 @@ Free puzzle games: **Sudoku** first, **chess puzzles** next, with room for more.
 
 Part of Ellenial: free tools made by people, for people.
 
-Status: **build 2 of the Sudoku MVP** (28 Nov 2026): the Puzzles home and a playable, offline Sudoku. History screens and moving to a new phone come in build 3.
+Status: **Sudoku MVP done** (builds 1–3, 28 Nov 2026), live at https://puzzles.ellenial.app: Puzzles home, playable offline Sudoku, one history for all puzzle games, moving to a new phone by QR code or file.
 
 ## The plan
 
@@ -12,7 +12,7 @@ Status: **build 2 of the Sudoku MVP** (28 Nov 2026): the Puzzles home and a play
 | --- | --- | --- |
 | 1 | Sudoku brain: makes, solves and grades puzzles; codes; hints | Done 28 Nov 2026 |
 | 2 | Puzzles home + Sudoku game (Play 2.1), installable, offline, light/dark, English and Swedish | Done 28 Nov 2026 |
-| 3 | History screen for all puzzle games, stats, move to a new phone by QR code or file | Next |
+| 3 | History screen for all puzzle games, stats, move to a new phone by QR code or file; play screen fits the visible screen | Done 28 Nov 2026 |
 | Later | Chess puzzles (Lichess's CC0 set, Ellen's drawn pieces); friendly race; optional sync key; Sudoku co-op (undecided) | |
 
 Mock-ups: https://claude.ai/artifact/REs8JZfYC8HFDfuyvdvoPV (approved 28 Nov 2026: Puzzles home is new and waits for a look).
@@ -41,6 +41,18 @@ Plain HTML, CSS and JavaScript, no build step, no frameworks, no server code. Ho
 - **Visit counter** (28 Nov 2026), the same as the other apps: on puzzles.ellenial.app only, once per browser per day, `api/visit.js` adds 1 to today's number through `public.puzzles_count_visit()` in the shared Ellenial Supabase project (schema `ellenial_puzzles`, `supabase/migrations/`). Nothing about the visitor is sent or kept. The Watchtower shows it: `ops.dashboard()` lists `puzzles`.
 - **Icons are placeholders** (a plain grid on the Bingo-like lilac tile) until Ellen's drawing.
 - **Security headers** in `vercel.json`: nothing may be loaded from or sent to another site.
+
+## History and moving to a new phone (build 3, `transfer.js`)
+
+- **History** (from the Puzzles home, the Sudoku home or the Solved screen): total solved and since when, Sudoku per level as bars with the numbers beside them, the 12 most recent (Show all for the rest) with code, date, time or "untimed" and Play again. A Chess section waits for chess. If a puzzle is going, Play again puts the code in the code box instead of replacing it.
+- **Move to a new phone** ("New phone?" on History), no account, no server:
+  - **QR code**: a link `https://puzzles.ellenial.app/#import=1s…`. Everything after `#` stays on the phone that opens it (browsers never send it to the server). 15 characters per solved puzzle (code, day, seconds or untimed, checks), so one code holds up to 79 puzzles at most 117×117 modules, which phones scan from a screen. Bigger histories are told to use the file. Always dark on light, also in dark mode, so cameras read it.
+  - **File**: the whole store as JSON (also a puzzle in progress), shared through the phone's share sheet (iPhone: Save to Files) or downloaded; Open a file on the other phone.
+  - Importing **only adds**: it shows how many puzzles will be added and asks first; the same puzzle on the same day counts once; nothing here is removed; a puzzle in progress is only brought over if none is going here.
+  - iPhone note in the app: a home-screen app keeps its own storage, separate from Safari, so home-screen players should use the file.
+- **Sync key**: later, optional, no email, no name (one key for all puzzle games).
+- **Play screen fits the visible screen** (Ellen's screenshot, 28 Nov 22:03: the number pad was cut off under Safari's bars): the play screen is exactly the visible height, and the grid takes the room that's left, as big as fits both ways (370 px on a 390×664 Safari view, 382 px when there's room). Smaller pad and tool buttons; the "saved on this phone" note moved into the status line. Notes button: shorter label, a tick replaces the pen when it's on.
+- QR codes are drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), copied unchanged into `vendor/qrcode.js`.
 
 ## How the Sudoku brain works (`sudoku/brain.js`)
 
@@ -71,9 +83,11 @@ Codes get shared, so a code must make the same puzzle forever. `tests/sudoku.tes
 
 ```
 node tests/sudoku.test.js
+node tests/transfer.test.js
+node tests/qr-size.test.js
 ```
 
-Build 2 was also played through in a headless phone-sized browser (390×844, light and dark, English and Swedish): new puzzle, notes, a wrong number with Check, timer, reload and Continue, solving to the Solved screen, a bad code and a friend's code, the help sheet. No console errors.
+Build 2 was also played through in a headless phone-sized browser (390×844, light and dark, English and Swedish): new puzzle, notes, a wrong number with Check, timer, reload and Continue, solving to the Solved screen, a bad code and a friend's code, the help sheet. No console errors. Build 3 the same way: the play screen at Safari's visible size (390×664) and at 320×568 with no scrolling, solving to History, the QR link opened on a fresh phone (adds 1, a second time adds nothing, a broken link is refused), and a file opened on a third phone.
 
 Checks the locked codes, then 160 puzzles (40 per level): exactly one solution, level matches, and the human-style solver never places a wrong number or removes a true one on the way to the solution. Also code parsing, a well-known puzzle, clashing givens and the wrong-number hint. Last run 28 Nov 2026: all passed in 3.4 s.
 

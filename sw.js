@@ -1,12 +1,14 @@
 /* Offline support: after the first visit everything runs from this cache.
    Bump VERSION whenever any file changes, so phones pick up the new one. */
-var VERSION = 'puzzles-v2';
+var VERSION = 'puzzles-v4';
 var FILES = [
   './',
   'index.html',
   'styles.css',
   'app.js',
   'copy.js',
+  'transfer.js',
+  'vendor/qrcode.js',
   'sudoku/brain.js',
   'sudoku/worker.js',
   'manifest.webmanifest',

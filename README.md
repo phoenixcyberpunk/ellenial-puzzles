@@ -4,7 +4,7 @@ Free puzzle games: **Sudoku** first, **chess puzzles** next, with room for more.
 
 Part of Ellenial: free tools made by people, for people.
 
-Status: **Sudoku MVP done** (builds 1–3, 28 Nov 2026), live at https://puzzles.ellenial.app: Puzzles home, playable offline Sudoku, one history for all puzzle games, moving to a new phone by QR code or file.
+Status: **Alpha, linked on ellenial.app** (7 Dec 2026). Sudoku MVP done (builds 1–3, 28 Nov 2026), live at https://puzzles.ellenial.app: Puzzles home, playable offline Sudoku, one history for all puzzle games, moving to a new phone by QR code or file.
 
 ## The plan
 
@@ -16,6 +16,12 @@ Status: **Sudoku MVP done** (builds 1–3, 28 Nov 2026), live at https://puzzles
 | Later | Chess puzzles (Lichess's CC0 set, Ellen's drawn pieces); friendly race; optional sync key; Sudoku co-op (undecided) | |
 
 Mock-ups: https://claude.ai/artifact/REs8JZfYC8HFDfuyvdvoPV (approved 28 Nov 2026: Puzzles home is new and waits for a look).
+
+### Decided (7 Dec 2026)
+
+- Linked on ellenial.app as Alpha, after Split. Tile title "Puzzles" in English and Swedish; description in Ellen's words: "Sudoku lokalt i din telefon, fler på väg!" / "Sudoku locally on your phone, more on the way!"
+- App icon: Ellen's drawing, a puzzle piece split diagonally lavender / indigo, straight on the cream tile (no colour circle behind). In the drawings gallery as `puzzles`.
+- Puzzles is in the ellenial.app feedback form and the ops site check (`ops.checks`, `site:puzzles`).
 
 ### Decided (28 Nov 2026)
 

@@ -27,7 +27,7 @@ assert.strictEqual(T.decode('hello'), null);
 assert.strictEqual(T.decode('1sABC'), null);
 assert.strictEqual(T.decode('1sXXX4F7K00000001'), null);
 assert.strictEqual(T.encode(store([])), '');
-assert.deepStrictEqual(T.decode(text + '~cSOMETHINGNEW').sudoku.length, 3, 'unknown game sections are skipped');
+assert.deepStrictEqual(T.decode(text + '~zSOMETHINGNEW').sudoku.length, 3, 'unknown game sections are skipped');
 
 // Merging only adds, never doubles.
 var here = store([A[0]]);

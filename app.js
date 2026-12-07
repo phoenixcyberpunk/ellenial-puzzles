@@ -223,7 +223,7 @@
     return '<svg class="qr" viewBox="0 0 ' + (n + 8) + ' ' + (n + 8) + '" role="img" aria-label="' + esc(t('qrLabel')) + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#FFFBF5"/><path fill="#1F1A2E" d="' + d + '"/></svg>';
   }
   function viewTransfer() {
-    var n = SU().solved.length, text = Move.encode(D), h = bar('moveTitle') + '<p class="meta" style="margin:0;font-size:15px">' + esc(t('moveLead')) + '</p>';
+    var n = SU().solved.length + ((D.games.chess && D.games.chess.solved) || []).length, text = Move.encode(D), h = bar('moveTitle') + '<p class="meta" style="margin:0;font-size:15px">' + esc(t('moveLead')) + '</p>';
     if (!n) h += '<section class="panel"><p style="margin:0">' + esc(t('nothingToMove')) + '</p></section>';
     else if (text.length <= Move.QR_MAX) {
       h += '<section class="panel qr-panel">' + qrSvg(location.origin + location.pathname + '#import=' + text) +
@@ -239,7 +239,7 @@
     var p = pendingImport; if (!p) return viewHistory();
     var cur = p.current && !SU().current;
     return '<div class="solved"><div class="solved-top"><div class="tick">' + ico(I.phone) + '</div><h1 style="font-size:30px">' + esc(t('importTitle')) + '</h1>' +
-      '<p>' + esc(t('importLead', { n: p.sudoku.length })) + (cur ? ' ' + esc(t('importLeadCur')) : '') + '</p></div>' +
+      '<p>' + esc(t('importLead', { n: p.sudoku.length + (p.chess || []).length })) + (cur ? ' ' + esc(t('importLeadCur')) : '') + '</p></div>' +
       '<div class="actions"><button type="button" class="btn btn-primary" data-act="import-yes">' + esc(t('importYes')) + '</button>' +
       '<button type="button" class="btn btn-secondary" data-act="import-no">' + esc(t('importNo')) + '</button></div></div>';
   }
@@ -469,7 +469,7 @@
     var reader = new FileReader();
     reader.onload = function () {
       var data = Move.fromFile(String(reader.result));
-      if (!data || (!data.sudoku.length && !data.current)) { toast(t('fileBad')); return; }
+      if (!data || (!data.sudoku.length && !data.current && !data.chess.length && !data.chessCurrent)) { toast(t('fileBad')); return; }
       pendingImport = data; go('import');
     };
     reader.readAsText(e.target.files[0]);
@@ -498,7 +498,7 @@
     if (mi) {
       try { history.replaceState({ v: 'hub' }, '', location.pathname + location.search); } catch (e) {}
       var data = Move.decode(decodeURIComponent(mi[1]));
-      if (!data || !data.sudoku.length) { render(); toast(t('linkBad')); return true; }
+      if (!data || (!data.sudoku.length && !data.chess.length)) { render(); toast(t('linkBad')); return true; }
       pendingImport = data; go('import'); return true;
     }
     var m = /sudoku=([^&]+)/.exec(location.hash), p = m && Brain.parseCode(decodeURIComponent(m[1]));

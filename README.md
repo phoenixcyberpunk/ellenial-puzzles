@@ -13,7 +13,9 @@ Status: **Alpha, linked on ellenial.app** (7 Dec 2026). Sudoku MVP done (builds 
 | 1 | Sudoku brain: makes, solves and grades puzzles; codes; hints | Done 28 Nov 2026 |
 | 2 | Puzzles home + Sudoku game (Play 2.1), installable, offline, light/dark, English and Swedish | Done 28 Nov 2026 |
 | 3 | History screen for all puzzle games, stats, move to a new phone by QR code or file; play screen fits the visible screen | Done 28 Nov 2026 |
-| Later | Chess puzzles (Lichess's CC0 set, Ellen's drawn pieces); friendly race; optional sync key; Sudoku co-op (undecided) | |
+| 4 | Chess brain: 3000 Lichess puzzles in the app, move checking, hints, continuing after a reload, chess in History's moving and file | Done 7 Dec 2026 (branch `chess-brain`) |
+| Next | Chess board and screens (Ellen's drawn pieces, mock-up first) | Waits for the pawn and knight |
+| Later | Friendly chess race; optional sync key; Sudoku co-op (undecided) | |
 
 Mock-ups: https://claude.ai/artifact/REs8JZfYC8HFDfuyvdvoPV (approved 28 Nov 2026: Puzzles home is new and waits for a look).
 
@@ -59,6 +61,7 @@ Plain HTML, CSS and JavaScript, no build step, no frameworks, no server code. Ho
   - iPhone note in the app: a home-screen app keeps its own storage, separate from Safari, so home-screen players should use the file.
 - **Sync key**: later, optional, no email, no name (one key for all puzzle games).
 - **Play screen fits the visible screen** (Ellen's screenshot, 28 Nov 22:03: the number pad was cut off under Safari's bars): the play screen is exactly the visible height, and the grid takes the room that's left, as big as fits both ways (370 px on a 390×664 Safari view, 382 px when there's room). Smaller pad and tool buttons; the "saved on this phone" note moved into the status line. Notes button: shorter label, a tick replaces the pen when it's on.
+- Chess moves are checked with [chess.js](https://github.com/jhlywa/chess.js) 1.4.0 by Jeff Hlywa (BSD-2-Clause), copied unchanged into `vendor/chess.js` with a small wrapper. Chess puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), credited in the app as well.
 - QR codes are drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), copied unchanged into `vendor/qrcode.js`.
 
 ## How the Sudoku brain works (`sudoku/brain.js`)
@@ -86,13 +89,39 @@ API: `generate(codeOrLevel)`, `grade(puzzle)`, `hint(board, solution)`, `solve(p
 
 Codes get shared, so a code must make the same puzzle forever. `tests/sudoku.test.js` locks four codes to their puzzles. A better generator gets `VERSION = 2` and a new code format; version 1 stays in the file.
 
+## How the chess brain works (`chess/brain.js`, build 4)
+
+Plain JavaScript, no build step. Works in the browser (`window.ChessBrain`) and in Node. Not loaded by the app yet: `index.html` and `sw.js` add `vendor/chess.js`, `chess/puzzles.js` and `chess/brain.js` when the chess screens arrive, so nobody downloads them before then.
+
+- **Puzzles**: 3000 from Lichess's puzzle database (CC0), in `chess/puzzles.js` (343 KB, 131 KB as sent by Vercel). Picked by `tools/pick-chess-puzzles.py` from the full database (6.2 million): well-tested ones only (rating deviation ≤ 80, popularity ≥ 90, at least 2000 plays), at most 4 of your own moves, spread evenly across each level's rating range, mate in 1 capped at a quarter of a level. The same database file always gives the same 3000. Getting more later is running the script with a bigger number.
+
+| Level | Lichess puzzle rating | Puzzles |
+| --- | --- | --- |
+| Easy | 700–1199 | 750 |
+| Medium | 1200–1599 | 750 |
+| Hard | 1600–1999 | 750 |
+| Expert | 2000–2500 | 750 |
+
+- **Codes** are Lichess's own puzzle ids (5 letters and digits, such as `NQBMO`), so a share link is `#chess=NQBMO`, and "see it on Lichess" is `https://lichess.org/training/NQBMO`. Ids are case-sensitive, but typing in lower case still finds the puzzle.
+- **Playing**: the puzzle's position is before the opponent's move; that move is played for you, and you play the side whose turn it is then (the board faces that way). A move counts if it's the solution's, or if it gives checkmate (Lichess's rule: any mate wins). A wrong move simply isn't played: try again as often as you like, nothing is counted. After a right move the opponent's answer comes back with it, so the screen can show it with a small pause.
+- **Hints**: the first shows which piece to move, the second where it goes. Counted (`hints`), never a penalty. `solution()` gives the rest of the solution for a "show me" button, if Ellen wants one.
+- **Picking**: a random puzzle in the level you haven't solved yet; once all 750 are done, they can come back.
+- **Continuing**: `snapshot()` (`{ id, step, hints }`) goes in the store; `resume()` rebuilds the same position.
+- **History**: the store gets `games.chess = { current, solved: [] }` beside Sudoku. A solved entry: `{ id, level, rating, at, ms, timed, hints }`; the same puzzle on the same day counts once.
+- **Moving to a new phone** covers chess too: in the QR link a `c` section, 14 characters per puzzle (id, level, day, seconds or untimed, hints); in the file, everything including a chess puzzle in progress. Importing still only adds.
+
+API: `count(level)`, `byId(id)`, `parseCode(text)`, `pick(level, solvedIds)`, `start(idOrPuzzle)`, `resume(snapshot)`, `record(store, session, ms, timed)`, `solvedIds(store)`, `levelOf(rating)`, `lichessLink(id)`, `LEVELS`, `RANGES`, `VERSION`. A session has `fen()`, `board()`, `side`, `lastMove()`, `inCheck()`, `targets(square)`, `isPromotion(from, to)`, `play(from, to, promotion)`, `hint()`, `solution()`, `step()`, `myMovesTotal`, `isSolved()`, `hintsUsed()`, `snapshot()`.
+
 ## Tests
 
 ```
 node tests/sudoku.test.js
 node tests/transfer.test.js
 node tests/qr-size.test.js
+node tests/chess.test.js
 ```
+
+`chess.test.js` plays all 3000 puzzles through with their own solutions (7403 of your moves, 73 promotions), tries over 400 wrong moves and checks nothing changes, checks a different mate also wins, hints, continuing after a reload, codes, picking, history, and chess in the QR link and the file. Last run 7 Dec 2026: all passed in 10.8 s.
 
 Build 2 was also played through in a headless phone-sized browser (390×844, light and dark, English and Swedish): new puzzle, notes, a wrong number with Check, timer, reload and Continue, solving to the Solved screen, a bad code and a friend's code, the help sheet. No console errors. Build 3 the same way: the play screen at Safari's visible size (390×664) and at 320×568 with no scrolling, solving to History, the QR link opened on a fresh phone (adds 1, a second time adds nothing, a broken link is refused), and a file opened on a third phone.
 

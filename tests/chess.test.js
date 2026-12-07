@@ -115,7 +115,7 @@ assert.strictEqual(B.record(store, hs, 1000, true, new Date('2026-12-07T18:00:00
 B.record(store, B.start(longId), 0, false, new Date('2026-12-08T09:00:00Z'));
 assert.deepStrictEqual(B.solvedIds(store), [hs.puzzle.id, longId]);
 var text = T.encode(store);
-assert.strictEqual(text.length, 1 + 1 + 15 + 1 + 1 + 14 * 2, 'sudoku and chess in one link');
+assert.strictEqual(text.length, 1 + 1 + 15 + 1 + 1 + 15 * 2, 'sudoku and chess in one link');
 var dec = T.decode(text);
 assert.strictEqual(dec.sudoku.length, 1); assert.strictEqual(dec.chess.length, 2);
 assert.strictEqual(dec.chess[0].ms, 95000); assert.strictEqual(dec.chess[0].hints, 2); assert.strictEqual(dec.chess[1].timed, false);
@@ -130,7 +130,25 @@ assert.strictEqual(file.chessCurrent.id, longId);
 var other = { v: 1, games: { sudoku: { current: null, solved: [] } } };
 T.merge(other, file);
 assert.strictEqual(other.games.chess.current.id, longId, 'a chess puzzle in progress comes along');
-assert.strictEqual(T.decode('1cABCDEq000zzzz0'), null, 'unknown level is refused');
+assert.strictEqual(T.decode('1cABCDEq000zzzz00'), null, 'unknown level is refused');
+
+// 9. "Show me": the puzzle is learned, not solved by yourself, and can come back.
+var st2 = { v: 1, games: {} };
+var lp = B.start(easyIds[5]);
+assert.ok(lp.reveal().length >= 1); assert.ok(lp.wasShown());
+var le = B.record(st2, lp, 30000, true, new Date('2026-12-07T10:00:00Z'));
+assert.strictEqual(le.learned, true);
+assert.deepStrictEqual(B.solvedIds(st2), [], 'learned puzzles are not counted as solved');
+assert.strictEqual(B.pick('easy', B.solvedIds(st2).concat(easyIds.filter(function (id) { return id !== easyIds[5]; }))).puzzle.id, easyIds[5], 'a learned puzzle can come back');
+var lback = B.resume(JSON.parse(JSON.stringify(lp.snapshot())));
+assert.ok(lback.wasShown(), 'still learned after a reload');
+var own = B.record(st2, B.start(easyIds[5]), 20000, true, new Date('2026-12-07T15:00:00Z'));
+assert.strictEqual(own.learned, false, 'solving it yourself the same day turns learned into solved');
+assert.strictEqual(st2.games.chess.solved.length, 1);
+assert.strictEqual(B.record(st2, lp, 1, true, new Date('2026-12-07T16:00:00Z')), null, 'and peeking again that day does not undo it');
+var dl = T.decode(T.encode({ games: { chess: { solved: [le, own] } } })).chess;
+assert.strictEqual(dl[0].learned, true); assert.strictEqual(dl[1].learned, false);
+assert.strictEqual(T.fromFile(T.toFile({ games: { chess: { solved: [le] } } })).chess[0].learned, true);
 assert.strictEqual(T.decode('1cAB'), null, 'broken chess section is refused');
 
 console.log('Puzzles: 3000 (750 per level). Played through: ' + steps + ' of your moves; ' + earlyMates + ' ended early on a different mate; ' + promos + ' promotions.');

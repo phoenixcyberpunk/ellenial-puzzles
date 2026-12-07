@@ -8,8 +8,9 @@
    Link format, version 1:  "1" + sections joined by "~"; each section = game letter + records.
      s = Sudoku, 15 characters per solved puzzle:
          code without the dash (7) · day since 2026-01-01, base 36 (3) · seconds, base 36 (4, "zzzz" = untimed) · checks, base 36 (1)
-     c = Chess, 14 characters per solved puzzle:
+     c = Chess, 15 characters per puzzle:
          Lichess id (5) · level e/m/h/x (1) · day (3) · seconds (4, "zzzz" = untimed) · hints, base 36 (1)
+         · 1 if learned (solution shown), else 0 (1)
    Other games get their own letter when they arrive. */
 (function () {
   'use strict';
@@ -55,27 +56,27 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!CHESS_ID.test(e.id) || !CHESS_LEVEL[e.level]) continue;
-      out += e.id + CHESS_LEVEL[e.level] + pad(Math.min(dayOf(e.at), 46655).toString(36), 3) + secsOf(e) + Math.min(e.hints || 0, 35).toString(36);
+      out += e.id + CHESS_LEVEL[e.level] + pad(Math.min(dayOf(e.at), 46655).toString(36), 3) + secsOf(e) + Math.min(e.hints || 0, 35).toString(36) + (e.learned ? '1' : '0');
     }
     return out;
   }
   function decodeChess(s) {
     var list = [];
-    if (s.length % 14) return null;
-    for (var i = 0; i < s.length; i += 14) {
-      var r = s.slice(i, i + 14), id = r.slice(0, 5), level = CHESS_LEVEL_BACK[r.charAt(5)];
-      var day = parseInt(r.slice(6, 9), 36), secs = r.slice(9, 13), hints = parseInt(r.slice(13), 36);
-      if (!CHESS_ID.test(id) || !level || isNaN(day) || isNaN(hints)) return null;
+    if (s.length % 15) return null;
+    for (var i = 0; i < s.length; i += 15) {
+      var r = s.slice(i, i + 15), id = r.slice(0, 5), level = CHESS_LEVEL_BACK[r.charAt(5)];
+      var day = parseInt(r.slice(6, 9), 36), secs = r.slice(9, 13), hints = parseInt(r.charAt(13), 36), learned = r.charAt(14);
+      if (!CHESS_ID.test(id) || !level || isNaN(day) || isNaN(hints) || (learned !== '0' && learned !== '1')) return null;
       var timed = secs !== UNTIMED, ms = timed ? parseInt(secs, 36) * 1000 : 0;
       if (isNaN(ms)) return null;
-      list.push({ id: id, level: level, at: isoOfDay(day), ms: ms, timed: timed, hints: hints });
+      list.push({ id: id, level: level, at: isoOfDay(day), ms: ms, timed: timed, hints: hints, learned: learned === '1' });
     }
     return list;
   }
   function cleanChess(list) {
     return (list || []).filter(function (e) { return e && CHESS_ID.test(e.id) && CHESS_LEVEL[e.level] && !isNaN(Date.parse(e.at)); })
       .map(function (e) {
-        var o = { id: e.id, level: e.level, at: e.at, ms: +e.ms || 0, timed: !!e.timed, hints: +e.hints || 0 };
+        var o = { id: e.id, level: e.level, at: e.at, ms: +e.ms || 0, timed: !!e.timed, hints: +e.hints || 0, learned: !!e.learned };
         if (+e.rating) o.rating = +e.rating;
         return o;
       });
@@ -119,7 +120,7 @@
       .map(function (e) { return { code: e.code, level: e.level, at: e.at, ms: +e.ms || 0, timed: !!e.timed, checks: +e.checks || 0 }; });
     var cur = su.current && /^[0-9]{81}$/.test(su.current.puzzle) && /^[0-9]{81}$/.test(su.current.solution) && /^[0-9]{81}$/.test(su.current.entries) ? su.current : null;
     var ch = f.store.games.chess || {};
-    var cc = ch.current && CHESS_ID.test(ch.current.id) ? { id: ch.current.id, step: +ch.current.step || 0, hints: +ch.current.hints || 0, ms: +ch.current.ms || 0 } : null;
+    var cc = ch.current && CHESS_ID.test(ch.current.id) ? { id: ch.current.id, step: +ch.current.step || 0, hints: +ch.current.hints || 0, shown: !!ch.current.shown, ms: +ch.current.ms || 0 } : null;
     return { sudoku: list, current: cur, chess: cleanChess(ch.solved), chessCurrent: cc };
   }
 

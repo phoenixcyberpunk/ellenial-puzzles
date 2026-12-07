@@ -76,14 +76,14 @@
   function moveOf(uci) { return { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.charAt(4) || undefined }; }
 
   // step = how many of your moves are already done (to continue a puzzle after a reload).
-  function start(puzzleOrId, step, hintsSoFar) {
+  function start(puzzleOrId, step, hintsSoFar, shownSoFar) {
     var p = typeof puzzleOrId === 'string' ? byId(puzzleOrId) : puzzleOrId;
     if (!p) return null;
     var game = new ChessJS.Chess(p.fen);
     var last = game.move(moveOf(p.moves[0])); // the opponent's move that sets the puzzle
     var me = game.turn();                     // 'w' or 'b': the side you play, and how the board faces
     var at = 1;                               // index of the next solution move to play
-    var hints = hintsSoFar || 0, hintStage = 0;
+    var hints = hintsSoFar || 0, hintStage = 0, shown = !!shownSoFar;
 
     for (var k = 0; k < (step || 0) && at < p.moves.length; k++) {
       last = game.move(moveOf(p.moves[at++]));
@@ -103,6 +103,7 @@
       step: function () { return Math.floor((at - 1) / 2); }, // your moves done so far
       isSolved: solved,
       hintsUsed: function () { return hints; },
+      wasShown: function () { return shown; },
 
       // Squares the piece on `square` can move to (empty if it isn't yours or it isn't your turn).
       targets: function (square) {
@@ -148,7 +149,9 @@
         hints++; hintStage = Math.min(hintStage + 1, 2);
         return hintStage === 1 ? { from: mv.from } : { from: mv.from, to: mv.to };
       },
-      // The rest of the solution in readable form (from the current position), for "show me".
+      // "Show me": the rest of the solution, and the puzzle becomes learned rather than solved.
+      reveal: function () { shown = true; return S.solution(); },
+      // The rest of the solution in readable form (from the current position). Doesn't mark anything.
       solution: function () {
         var g = new ChessJS.Chess(game.fen()), out = [];
         for (var i = at; i < p.moves.length; i++) {
@@ -158,15 +161,17 @@
         return out;
       },
       // What to keep while a puzzle is going, so it can continue after a reload.
-      snapshot: function () { return { id: p.id, step: S.step(), hints: hints }; }
+      snapshot: function () { return { id: p.id, step: S.step(), hints: hints, shown: shown }; }
     };
     return S;
   }
-  function resume(snap) { return snap ? start(snap.id, snap.step, snap.hints) : null; }
+  function resume(snap) { return snap ? start(snap.id, snap.step, snap.hints, snap.shown) : null; }
 
   // ---------- History ----------
   // The chess section of the shared store: { current, solved: [] }.
-  // A solved entry: { id, level, rating, at, ms, timed, hints }. Same day + same puzzle counts once.
+  // An entry: { id, level, rating, at, ms, timed, hints, learned }. learned = you saw the solution
+  // ("Show me"): it's in history as learned, not as solved by yourself, and it can come back in pick().
+  // Same puzzle + same day counts once; solving it yourself later that day turns learned into solved.
   function section(store) {
     store.games = store.games || {};
     var c = store.games.chess = store.games.chess || {};
@@ -177,15 +182,21 @@
   function record(store, session, ms, timed, when) {
     var c = section(store), p = session.puzzle, at = (when || new Date()).toISOString();
     var day = at.slice(0, 10);
-    for (var i = 0; i < c.solved.length; i++) if (c.solved[i].id === p.id && c.solved[i].at.slice(0, 10) === day) return null;
-    var e = { id: p.id, level: p.level, rating: p.rating, at: at, ms: Math.max(0, Math.round(ms || 0)), timed: !!timed, hints: session.hintsUsed() };
+    var e = { id: p.id, level: p.level, rating: p.rating, at: at, ms: Math.max(0, Math.round(ms || 0)), timed: !!timed, hints: session.hintsUsed(), learned: session.wasShown() };
+    for (var i = 0; i < c.solved.length; i++) {
+      var old = c.solved[i];
+      if (old.id !== p.id || old.at.slice(0, 10) !== day) continue;
+      if (old.learned && !e.learned) { c.solved[i] = e; c.current = null; return e; }
+      c.current = null;
+      return null;
+    }
     c.solved.push(e);
     c.current = null;
     return e;
   }
   function solvedIds(store) {
     var c = store && store.games && store.games.chess;
-    return c && c.solved ? c.solved.map(function (e) { return e.id; }) : [];
+    return c && c.solved ? c.solved.filter(function (e) { return !e.learned; }).map(function (e) { return e.id; }) : [];
   }
 
   var API = {

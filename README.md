@@ -104,13 +104,14 @@ Plain JavaScript, no build step. Works in the browser (`window.ChessBrain`) and 
 
 - **Codes** are Lichess's own puzzle ids (5 letters and digits, such as `NQBMO`), so a share link is `#chess=NQBMO`, and "see it on Lichess" is `https://lichess.org/training/NQBMO`. Ids are case-sensitive, but typing in lower case still finds the puzzle.
 - **Playing**: the puzzle's position is before the opponent's move; that move is played for you, and you play the side whose turn it is then (the board faces that way). A move counts if it's the solution's, or if it gives checkmate (Lichess's rule: any mate wins). A wrong move simply isn't played: try again as often as you like, nothing is counted. After a right move the opponent's answer comes back with it, so the screen can show it with a small pause.
-- **Hints**: the first shows which piece to move, the second where it goes. Counted (`hints`), never a penalty. `solution()` gives the rest of the solution for a "show me" button, if Ellen wants one.
-- **Picking**: a random puzzle in the level you haven't solved yet; once all 750 are done, they can come back.
-- **Continuing**: `snapshot()` (`{ id, step, hints }`) goes in the store; `resume()` rebuilds the same position.
-- **History**: the store gets `games.chess = { current, solved: [] }` beside Sudoku. A solved entry: `{ id, level, rating, at, ms, timed, hints }`; the same puzzle on the same day counts once.
-- **Moving to a new phone** covers chess too: in the QR link a `c` section, 14 characters per puzzle (id, level, day, seconds or untimed, hints); in the file, everything including a chess puzzle in progress. Importing still only adds.
+- **Hints**: the first shows which piece to move, the second where it goes. Counted (`hints`), never a penalty.
+- **Show me** (decided 7 Dec 2026, Ellen: counts as "learned", not as solved by yourself): `reveal()` gives the rest of the solution and marks the puzzle learned. History keeps it as learned, it doesn't count among the puzzles you solved, and it can come back when picking, so you can solve it yourself later. Solving it yourself the same day turns learned into solved; peeking again doesn't undo that.
+- **Picking**: a random puzzle in the level you haven't solved yourself yet (learned ones count as not yet); once all 750 are done, they can come back.
+- **Continuing**: `snapshot()` (`{ id, step, hints, shown }`) goes in the store; `resume()` rebuilds the same position.
+- **History**: the store gets `games.chess = { current, solved: [] }` beside Sudoku. An entry: `{ id, level, rating, at, ms, timed, hints, learned }`; the same puzzle on the same day counts once.
+- **Moving to a new phone** covers chess too: in the QR link a `c` section, 15 characters per puzzle (id, level, day, seconds or untimed, hints, learned); in the file, everything including a chess puzzle in progress. Importing still only adds.
 
-API: `count(level)`, `byId(id)`, `parseCode(text)`, `pick(level, solvedIds)`, `start(idOrPuzzle)`, `resume(snapshot)`, `record(store, session, ms, timed)`, `solvedIds(store)`, `levelOf(rating)`, `lichessLink(id)`, `LEVELS`, `RANGES`, `VERSION`. A session has `fen()`, `board()`, `side`, `lastMove()`, `inCheck()`, `targets(square)`, `isPromotion(from, to)`, `play(from, to, promotion)`, `hint()`, `solution()`, `step()`, `myMovesTotal`, `isSolved()`, `hintsUsed()`, `snapshot()`.
+API: `count(level)`, `byId(id)`, `parseCode(text)`, `pick(level, solvedIds)`, `start(idOrPuzzle)`, `resume(snapshot)`, `record(store, session, ms, timed)`, `solvedIds(store)`, `levelOf(rating)`, `lichessLink(id)`, `LEVELS`, `RANGES`, `VERSION`. A session has `fen()`, `board()`, `side`, `lastMove()`, `inCheck()`, `targets(square)`, `isPromotion(from, to)`, `play(from, to, promotion)`, `hint()`, `reveal()`, `solution()`, `wasShown()`, `step()`, `myMovesTotal`, `isSolved()`, `hintsUsed()`, `snapshot()`.
 
 ## Tests
 
@@ -121,7 +122,7 @@ node tests/qr-size.test.js
 node tests/chess.test.js
 ```
 
-`chess.test.js` plays all 3000 puzzles through with their own solutions (7403 of your moves, 73 promotions), tries over 400 wrong moves and checks nothing changes, checks a different mate also wins, hints, continuing after a reload, codes, picking, history, and chess in the QR link and the file. Last run 7 Dec 2026: all passed in 10.8 s.
+`chess.test.js` plays all 3000 puzzles through with their own solutions (7403 of your moves, 73 promotions), tries over 400 wrong moves and checks nothing changes, checks a different mate also wins, hints, "show me" as learned, continuing after a reload, codes, picking, history, and chess in the QR link and the file. Last run 7 Dec 2026: all passed in 12.5 s.
 
 Build 2 was also played through in a headless phone-sized browser (390×844, light and dark, English and Swedish): new puzzle, notes, a wrong number with Check, timer, reload and Continue, solving to the Solved screen, a bad code and a friend's code, the help sheet. No console errors. Build 3 the same way: the play screen at Safari's visible size (390×664) and at 320×568 with no scrolling, solving to History, the QR link opened on a fresh phone (adds 1, a second time adds nothing, a broken link is refused), and a file opened on a third phone.
 

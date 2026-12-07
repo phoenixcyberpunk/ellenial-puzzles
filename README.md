@@ -21,6 +21,7 @@ Mock-ups: https://claude.ai/artifact/REs8JZfYC8HFDfuyvdvoPV (approved 28 Nov 202
 
 - Linked on ellenial.app as Alpha, after Split. Tile title "Puzzles" in English and Swedish; description in Ellen's words: "Sudoku lokalt i din telefon, fler på väg!" / "Sudoku locally on your phone, more on the way!"
 - App icon: Ellen's drawing, a puzzle piece split diagonally lavender / indigo, straight on the cream tile (no colour circle behind). In the drawings gallery as `puzzles`.
+- The same drawing is the app's own icon (home screen, favicon, maskable), replacing the placeholder.
 - Puzzles is in the ellenial.app feedback form and the ops site check (`ops.checks`, `site:puzzles`).
 
 ### Decided (28 Nov 2026)

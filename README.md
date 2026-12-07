@@ -21,6 +21,10 @@ Mock-ups: https://claude.ai/artifact/REs8JZfYC8HFDfuyvdvoPV (approved 28 Nov 202
 
 ### Decided (7 Dec 2026)
 
+- Chess brain built (branch `chess-brain`, not merged yet): 3000 puzzles, 750 per level.
+- "Show me the solution" counts as **learned**, not solved by yourself. History labels: **Löst / Lärt** (English *Solved / Learned*), Ellen's word.
+- Sudoku's "kollar" count on the Solved screen stays as it is.
+
 - Linked on ellenial.app as Alpha, after Split. Tile title "Puzzles" in English and Swedish; description in Ellen's words: "Sudoku lokalt i din telefon, fler på väg!" / "Sudoku locally on your phone, more on the way!"
 - App icon: Ellen's drawing, a puzzle piece split diagonally lavender / indigo, straight on the cream tile (no colour circle behind). In the drawings gallery as `puzzles`.
 - The same drawing is the app's own icon (home screen, favicon, maskable), replacing the placeholder.

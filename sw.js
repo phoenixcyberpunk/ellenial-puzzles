@@ -1,6 +1,6 @@
 /* Offline support: after the first visit everything runs from this cache.
    Bump VERSION whenever any file changes, so phones pick up the new one. */
-var VERSION = 'puzzles-v5';
+var VERSION = 'puzzles-v6';
 var FILES = [
   './',
   'index.html',
@@ -15,6 +15,8 @@ var FILES = [
   'ellenial-theme.js',
   'ellenial-help.js',
   'ellenial-help.css',
+  'ellenial-settings.js',
+  'ellenial-settings.css',
   'fonts/fraunces-latin-500-normal.woff2',
   'fonts/dm-sans-latin-400-normal.woff2',
   'fonts/dm-sans-latin-500-normal.woff2',

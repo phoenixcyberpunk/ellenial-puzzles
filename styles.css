@@ -207,3 +207,12 @@ h2 { margin: 0; font-family: var(--display); font-weight: 500; font-size: 22px; 
 .theme-switch__btn { border: none; background: none; min-height: 44px; min-width: 44px; padding: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .theme-switch__btn[aria-pressed="true"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .foot-wrap { margin-top: auto; }
+
+/* Two-row header (8–15 Dec 2026): rows from ellenial-settings.css. Name in row 1, buttons in row 2,
+   the screen's own title under the header. */
+.app-head { display: flex; flex-direction: column; gap: 12px; }
+.app-head .brand-name { display: flex; flex-direction: column; min-width: 0; }
+.app-head .ellenial-eyebrow { margin: 0; }
+.app-title { margin: 0; font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.home-tagline { margin: 0; color: var(--muted); }
+.es-row2 .icon-btn { margin-left: 0; }

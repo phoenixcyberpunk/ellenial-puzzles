@@ -23,7 +23,8 @@
   var SU = function () { return D.games.sudoku; };
 
   // ---------- Words ----------
-  var lang = D.lang || ((navigator.language || 'en').toLowerCase().indexOf('sv') === 0 ? 'sv' : 'en');
+  function autoLang() { return (navigator.language || 'en').toLowerCase().indexOf('sv') === 0 ? 'sv' : 'en'; }
+  var lang = D.lang || autoLang();
   function t(k, vars) {
     var s = k.split('.').reduce(function (o, p) { return o && o[p]; }, COPY[lang]);
     if (s == null) s = k.split('.').reduce(function (o, p) { return o && o[p]; }, COPY.en);
@@ -96,7 +97,20 @@
   });
 
   // ---------- Shared bits ----------
-  function langBtn() { return '<button type="button" class="chip-btn" data-act="lang" lang="' + (lang === 'sv' ? 'en' : 'sv') + '" aria-label="' + esc(t('langSwitchLabel')) + '">' + esc(t('langSwitch')) + '</button>'; }
+  // Two rows, the same in every Ellenial app (Ellen, 8–15 Dec 2026): icon, "Ellenial" and the app's name on
+  // top with a thin line under it; then ☰ settings, Back (inner screens), the screen's own buttons, "?" last.
+  function appHead(backLabel, isHome, extra) {
+    var tag = isHome ? 'h1' : 'span';
+    return '<header class="app-head"><div class="es-row1 brand-row"><img class="brand-icon" src="icons/icon-192.png" alt="" width="44" height="44">' +
+      '<span class="brand-name"><span class="ellenial-eyebrow">Ellenial</span><' + tag + ' class="app-title">' + esc(t('appName')) + '</' + tag + '></span></div>' +
+      '<div class="es-row2">' + menuBtn() +
+      (backLabel ? '<button type="button" class="icon-btn" data-act="back" aria-label="' + esc(backLabel) + '">' + ico(I.back) + '</button>' : '') +
+      '<span class="es-push"></span>' + (extra || '') + helpBtn() + '</div></header>';
+  }
+  function menuBtn() {
+    return '<button type="button" class="es-menu" data-act="settings" aria-haspopup="dialog" aria-label="' + esc(t('settings.label')) + '">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>';
+  }
   function helpBtn() { return window.EllenialHelp ? '<button type="button" class="eh-q" data-act="help" aria-haspopup="dialog" aria-label="' + esc(t('help.label')) + '">?</button>' : ''; }
   function foot() {
     return '<div class="foot-wrap"><footer class="ell-foot"><div class="ell-shared">' +
@@ -104,11 +118,7 @@
       '<p>' + esc(t('footPromise')) + '</p>' +
       '<p>' + esc(t('footCounter')) + '</p>' +
       '<p><a href="https://ellenial.app">' + esc(t('footTool')) + '</a> · <a href="https://github.com/phoenixcyberpunk/ellenial-puzzles">' + esc(t('footSource')) + '</a> · <a href="https://ellenial.app/thanks">' + esc(t('footThanks')) + '</a> · <a href="' + esc(t('footFeedbackUrl')) + '">' + esc(t('footFeedback')) + '</a></p>' +
-      '</div>' + (window.EllenialTheme ? '<p class="prefs"><span class="prefs-label">' + esc(t('theme')) + ':</span><span data-theme-slot></span></p>' : '') + '</footer></div>';
-  }
-  function fillTheme() {
-    var slot = app.querySelector('[data-theme-slot]');
-    if (slot && window.EllenialTheme) slot.replaceWith(window.EllenialTheme.control({ labels: t('themeLabels'), label: t('theme') }));
+      '</div></footer></div>';
   }
   function toast(text) {
     var old = document.querySelector('.toast'); if (old) old.remove();
@@ -119,9 +129,7 @@
 
   // ---------- Views ----------
   function viewHub() {
-    return '<div class="home-head"><div class="brand-row"><img class="brand-icon" src="icons/icon-192.png" alt="" width="44" height="44"><span class="ellenial-eyebrow">Ellenial</span></div>' +
-      '<h1>' + esc(t('appName')) + '</h1><p>' + esc(t('tagline')) + '</p>' +
-      '<div class="head-btns">' + langBtn() + helpBtn() + '</div></div>' +
+    return appHead(null, true) + '<p class="home-tagline">' + esc(t('tagline')) + '</p>' +
       '<div class="cards">' +
       '<button type="button" class="game-card" data-act="open-sudoku"><span class="game-icon gi-sudoku">' + ico(I.grid) + '</span>' +
       '<span class="game-text"><span class="game-name">' + esc(t('sudokuName')) + '</span><span class="game-desc">' + esc(t('sudokuDesc')) + '</span><span class="game-meta">' + esc(t('sudokuMeta')) + '</span></span></button>' +
@@ -140,8 +148,8 @@
 
   function filledCount(c) { var n = 0; for (var i = 0; i < 81; i++) if (c.puzzle[i] !== '0' || c.entries[i] !== '0') n++; return n; }
   function viewSudoku() {
-    var c = SU().current, h = '<div class="bar"><button type="button" class="icon-btn" data-act="back" aria-label="' + esc(t('backToAll')) + '">' + ico(I.back) + '</button>' +
-      '<div class="bar-titles"><span class="ellenial-eyebrow">' + esc(t('eyebrowPuzzles')) + '</span><h1>' + esc(t('sudokuName')) + '</h1></div>' + helpBtn() + '</div>';
+    var c = SU().current, h = appHead(t('backToAll')) +
+      '<div class="bar-titles"><span class="ellenial-eyebrow">' + esc(t('eyebrowPuzzles')) + '</span><h1>' + esc(t('sudokuName')) + '</h1></div>';
     if (c) {
       var n = filledCount(c);
       h += '<section class="panel"><div class="panel-head"><h2>' + esc(t('continueTitle')) + '</h2><span class="meta">' + esc(t('levels.' + c.level)) + ' · ' + esc(t('startedAt', { t: timeOfDay(c.startedAt) })) + '</span></div>' +
@@ -184,8 +192,8 @@
   // ---------- History: every puzzle game in one place, stored on this phone ----------
   function dayLabel(iso) { return new Date(iso).toLocaleDateString(lang === 'sv' ? 'sv-SE' : 'en-GB', { day: 'numeric', month: 'short', year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
   function bar(titleKey, extra) {
-    return '<div class="bar"><button type="button" class="icon-btn" data-act="back" aria-label="' + esc(t('back')) + '">' + ico(I.back) + '</button>' +
-      '<div class="bar-titles"><span class="ellenial-eyebrow">' + esc(t('eyebrowPuzzles')) + '</span><h1>' + esc(t(titleKey)) + '</h1></div>' + (extra || '') + '</div>';
+    return appHead(t('back'), false, extra) +
+      '<div class="bar-titles"><span class="ellenial-eyebrow">' + esc(t('eyebrowPuzzles')) + '</span><h1>' + esc(t(titleKey)) + '</h1></div>';
   }
   function viewHistory() {
     var list = SU().solved.slice().sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
@@ -399,12 +407,21 @@
     var html = view === 'sudoku' ? viewSudoku() : view === 'play' && cur() ? viewPlay() : view === 'making' ? viewMaking() : view === 'solved' ? viewSolved() :
       view === 'history' ? viewHistory() : view === 'transfer' ? viewTransfer() : view === 'import' ? viewImport() : (view = 'hub', viewHub());
     app.innerHTML = html;
-    fillTheme();
     if (view === 'play') { updatePlay(); startClock(); }
   }
 
   var actions = {
-    lang: function () { lang = lang === 'sv' ? 'en' : 'sv'; D.lang = lang; save(); render(); },
+    settings: function () {
+      if (!window.EllenialSettings) return;
+      var c = t('settings');
+      window.EllenialSettings.open({
+        title: c.title, done: c.done, close: c.close, saved: c.saved,
+        lang: { label: c.lang, hint: c.langHint,
+          get: function () { return D.lang === 'sv' || D.lang === 'en' ? D.lang : 'auto'; },
+          set: function (v) { if (v === 'auto') delete D.lang; else D.lang = v; lang = D.lang || autoLang(); save(); render(); } },
+        theme: { label: c.theme, hint: c.themeHint, labels: t('themeLabels') }
+      });
+    },
     help: function () { window.EllenialHelp.open(t('help')); },
     'open-sudoku': function () { go('sudoku'); },
     back: function () { history.length > 1 && history.state ? history.back() : go(PARENT[view] || 'hub', true); },
